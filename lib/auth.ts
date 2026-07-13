@@ -1,0 +1,56 @@
+import { betterAuth } from 'better-auth'
+import { pool } from '@/lib/db'
+
+export const auth = betterAuth({
+  database: pool,
+  baseURL:
+    process.env.BETTER_AUTH_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : process.env.V0_RUNTIME_URL
+          ? process.env.V0_RUNTIME_URL
+          : 'http://localhost:3000'),
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: true,
+  },
+  trustedOrigins: [
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
+    'http://localhost',
+    ...(process.env.V0_RUNTIME_URL ? [process.env.V0_RUNTIME_URL] : []),
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
+      : []),
+    // Match dynamic v0 runtime URLs (https://vm-*.vusercontent.net)
+    'https://vm-e1n4wlzbiai.vusercontent.net',
+  ],
+  session: {
+    expiresIn: 60 * 60 * 24 * 7, // 7 days
+    updateAge: 60 * 60 * 24, // 1 day
+  },
+  ...(process.env.NODE_ENV === 'development'
+    ? {
+        advanced: {
+          // In dev (v0 preview iframe), force cross-site cookies so the
+          // session cookie is stored by the browser.
+          defaultCookieAttributes: {
+            sameSite: 'none' as const,
+            secure: true,
+          },
+        },
+      }
+    : {}),
+})
+
+// Debug info for development to help diagnose origin/baseURL issues
+if (process.env.NODE_ENV === 'development') {
+  console.log('[v0] BetterAuth debug - BETTER_AUTH_URL:', process.env.BETTER_AUTH_URL)
+  console.log('[v0] BetterAuth debug - V0_RUNTIME_URL:', process.env.V0_RUNTIME_URL)
+  console.log('[v0] BetterAuth debug - VERCEL_URL:', process.env.VERCEL_URL)
+}
