@@ -9,3 +9,7 @@ Testing steps:
 1. Ensure env vars are set: `DATABASE_URL`, `V0_RUNTIME_URL` (if used).
 2. Run `pnpm dev` and reproduce the sign-up flow.
 3. Check terminal output and browser console for `[v0]` logs.
+
+Recent commits:
+- Created many small, focused development commits to aid debugging and traceability.
+- Pushed branch `fix/auth-debug-commits` with these commits.
