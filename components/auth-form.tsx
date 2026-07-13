@@ -85,6 +85,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+                data-testid="auth-email"
               required
               autoComplete="email"
             />
@@ -96,6 +97,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+                data-testid="auth-password"
               required
               minLength={8}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
@@ -108,7 +110,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             </p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="w-full" data-testid="auth-submit">
             {loading
               ? 'Please wait...'
               : isSignUp
