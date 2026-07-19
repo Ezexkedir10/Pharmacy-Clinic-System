@@ -1,117 +1,164 @@
-import { auth } from '@/lib/auth'
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { getAppointments } from '../actions/pharmacy'
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
+
+import {
+  getAppointments,
+  getPatientOptions,
+  updateAppointmentStatus,
+} from '@/app/actions/pharmacy'
+import { AppShell } from '@/components/app-shell'
+import { MetricCard } from '@/components/metric-card'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Plus, Clock } from 'lucide-react'
+import { getStatusTone } from '@/lib/dashboard'
+import { formatDateEthiopian } from '@/lib/localization'
 
-export default async function AppointmentsPage() {
-  if (process.env.NODE_ENV === 'development') {
-    try {
-      // eslint-disable-next-line no-console
-      console.log('[v0] AppointmentsPage - fetching appointments')
-    } catch (e) {}
-  }
-  const session = await auth.api.getSession({ headers: await headers() })
+export default async function AppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>
+}) {
+  const params = await searchParams
+  const [appointments, patients] = await Promise.all([
+    getAppointments(),
+    getPatientOptions(),
+  ])
 
-  if (!session?.user) {
-    redirect('/sign-in')
-  }
+  const patientMap = new Map(patients.map((patient) => [patient.id, patient]))
+  const filteredAppointments = params.patientId
+    ? appointments.filter((item) => item.patientId === params.patientId)
+    : appointments
 
-  const appointmentsList = await getAppointments()
+  const completed = filteredAppointments.filter(
+    (item) => item.status === 'completed'
+  ).length
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Link href="/">
-            <Button variant="outline" className="mb-4 gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              Back to Dashboard
-            </Button>
-          </Link>
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">
-                Appointments
-              </h1>
-              <p className="text-gray-600">Manage patient appointments</p>
-            </div>
-            <Link href="/appointments/new">
-              <Button className="bg-purple-600 hover:bg-purple-700 gap-2">
-                <Plus className="w-5 h-5" />
-                Schedule Appointment
-              </Button>
-            </Link>
-          </div>
-        </div>
+    <AppShell
+      currentPath="/appointments"
+      title="Scheduling Board"
+      subtitle="Coordinate visits, keep front desk timing clear, and update progress as each appointment moves through the day."
+      actions={
+        <Link href={`/appointments/new${params.patientId ? `?patientId=${params.patientId}` : ''}`}>
+          <Button className="rounded-full bg-slate-950 px-5 text-white hover:bg-slate-800">
+            <Plus className="mr-2 h-4 w-4" />
+            Schedule appointment
+          </Button>
+        </Link>
+      }
+    >
+      <section className="grid gap-4 md:grid-cols-3">
+        <MetricCard
+          label="Appointments"
+          value={filteredAppointments.length}
+          hint="Visible in this view"
+          tone="sky"
+        />
+        <MetricCard
+          label="Completed"
+          value={completed}
+          hint="Visits already closed"
+          tone="emerald"
+        />
+        <MetricCard
+          label="Pending"
+          value={filteredAppointments.length - completed}
+          hint="Still active or upcoming"
+          tone="amber"
+        />
+      </section>
 
-        {/* Appointments List */}
-        {appointmentsList.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md p-12 text-center">
-            <Clock className="w-16 h-16 mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600 text-lg mb-4">
-              No appointments scheduled yet.
-            </p>
-            <Link href="/appointments/new">
-              <Button className="bg-purple-600 hover:bg-purple-700">
-                Schedule First Appointment
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {appointmentsList.map((appointment) => (
+      <section className="mt-8 space-y-4">
+        {filteredAppointments.length ? (
+          filteredAppointments.map((appointment) => {
+            const patient = patientMap.get(appointment.patientId)
+
+            return (
               <div
                 key={appointment.id}
-                className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-all"
+                className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"
               >
-                <div className="flex justify-between items-start">
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">
-                      Appointment ID: {appointment.id}
+                    <p className="text-xl font-semibold text-slate-950">
+                      {patient?.label || 'Patient record'}
                     </p>
-                    <p className="font-semibold text-gray-900">
-                      {new Date(
-                        appointment.appointmentDate
-                      ).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
+                    <p className="mt-1 text-sm text-slate-500">
+                      {patient?.phoneNumber || 'No phone number'}
                     </p>
-                    <p className="text-gray-600">
-                      {new Date(
-                        appointment.appointmentDate
-                      ).toLocaleTimeString()}
+                    <p className="mt-4 text-sm text-slate-600">
+                      {formatDateEthiopian(appointment.appointmentDate)} at{' '}
+                      {new Date(appointment.appointmentDate).toLocaleTimeString(
+                        'en-US',
+                        {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        }
+                      )}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      {appointment.notes || 'No visit notes added yet.'}
                     </p>
                   </div>
-                  <span
-                    className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      appointment.status === 'completed'
-                        ? 'bg-green-100 text-green-800'
-                        : appointment.status === 'cancelled'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {appointment.status.charAt(0).toUpperCase() +
-                      appointment.status.slice(1)}
-                  </span>
+
+                  <div className="flex flex-col items-start gap-3 lg:items-end">
+                    <StatusBadge
+                      label={appointment.status}
+                      tone={getStatusTone('appointment', appointment.status)}
+                    />
+                    <form
+                      action={async (formData) => {
+                        'use server'
+                        const id = String(formData.get('id'))
+                        const status = String(formData.get('status'))
+                        await updateAppointmentStatus(id, status)
+                      }}
+                      className="flex flex-wrap gap-2"
+                    >
+                      <input type="hidden" name="id" value={appointment.id} />
+                      <Button
+                        type="submit"
+                        name="status"
+                        value="scheduled"
+                        variant="outline"
+                        className="rounded-full"
+                      >
+                        Mark scheduled
+                      </Button>
+                      <Button
+                        type="submit"
+                        name="status"
+                        value="completed"
+                        className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        Complete
+                      </Button>
+                      <Button
+                        type="submit"
+                        name="status"
+                        value="cancelled"
+                        variant="outline"
+                        className="rounded-full"
+                      >
+                        Cancel
+                      </Button>
+                    </form>
+                  </div>
                 </div>
-                {appointment.notes && (
-                  <p className="text-gray-600 text-sm mt-3">
-                    Notes: {appointment.notes}
-                  </p>
-                )}
               </div>
-            ))}
+            )
+          })
+        ) : (
+          <div className="rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
+            <h3 className="text-xl font-semibold text-slate-950">
+              No appointments in this view
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Schedule a patient visit to start organizing the queue.
+            </p>
           </div>
         )}
-      </div>
-    </div>
+      </section>
+    </AppShell>
   )
 }
