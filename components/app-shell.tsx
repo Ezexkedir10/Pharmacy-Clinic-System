@@ -1,0 +1,141 @@
+import Link from 'next/link'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import {
+  CalendarDays,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Pill,
+  Receipt,
+  Users,
+} from 'lucide-react'
+
+import { auth } from '@/lib/auth'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+const navigation = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/patients', label: 'Patients', icon: Users },
+  { href: '/medicines', label: 'Medicines', icon: Pill },
+  { href: '/appointments', label: 'Appointments', icon: CalendarDays },
+  { href: '/prescriptions', label: 'Prescriptions', icon: FileText },
+  { href: '/invoices', label: 'Invoices', icon: Receipt },
+]
+
+type AppShellProps = {
+  currentPath: string
+  title: string
+  subtitle: string
+  eyebrow?: string
+  actions?: React.ReactNode
+  children: React.ReactNode
+}
+
+export async function AppShell({
+  currentPath,
+  title,
+  subtitle,
+  eyebrow = 'Pharmacy Clinic System',
+  actions,
+  children,
+}: AppShellProps) {
+  const session = await auth.api.getSession({ headers: await headers() })
+
+  if (!session?.user) {
+    redirect('/sign-in')
+  }
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.24),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(249,115,22,0.18),_transparent_24%),linear-gradient(180deg,_#fffdf7_0%,_#f4f8ff_52%,_#eef8f4_100%)] text-slate-950">
+      <div className="mx-auto flex min-h-screen w-full max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:px-8">
+        <aside className="hidden w-72 shrink-0 flex-col rounded-[2rem] border border-white/70 bg-slate-950 px-6 py-7 text-white shadow-[0_30px_80px_rgba(15,23,42,0.24)] lg:flex">
+          <div>
+            <p className="text-xs uppercase tracking-[0.32em] text-sky-200/80">
+              East Wing
+            </p>
+            <h1 className="mt-3 font-serif text-3xl leading-none">
+              MedAxis
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              A unified workspace for clinic intake, dispensing, scheduling,
+              and billing.
+            </p>
+          </div>
+
+          <nav className="mt-10 space-y-2">
+            {navigation.map((item) => {
+              const Icon = item.icon
+              const active = currentPath === item.href
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    'flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition',
+                    active
+                      ? 'bg-white text-slate-950 shadow-lg'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="mt-auto rounded-3xl border border-white/10 bg-white/5 p-5">
+            <p className="text-xs uppercase tracking-[0.28em] text-slate-400">
+              Signed In
+            </p>
+            <p className="mt-3 text-lg font-semibold">
+              {session.user.name || 'Workspace Admin'}
+            </p>
+            <p className="mt-1 text-sm text-slate-300">{session.user.email}</p>
+            <form
+              className="mt-5"
+              action={async () => {
+                'use server'
+                await auth.api.signOut({ headers: await headers() })
+                redirect('/sign-in')
+              }}
+            >
+              <Button
+                type="submit"
+                variant="outline"
+                className="w-full justify-center border-white/15 bg-transparent text-white hover:bg-white hover:text-slate-950"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Sign Out
+              </Button>
+            </form>
+          </div>
+        </aside>
+
+        <main className="flex-1">
+          <div className="rounded-[2rem] border border-white/75 bg-white/80 p-4 shadow-[0_30px_70px_rgba(148,163,184,0.24)] backdrop-blur sm:p-6 lg:p-8">
+            <div className="flex flex-col gap-6 border-b border-slate-200/80 pb-8 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.32em] text-sky-700">
+                  {eyebrow}
+                </p>
+                <h2 className="mt-3 font-serif text-4xl leading-tight text-slate-950 sm:text-5xl">
+                  {title}
+                </h2>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
+                  {subtitle}
+                </p>
+              </div>
+              {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+            </div>
+
+            <div className="mt-8">{children}</div>
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
