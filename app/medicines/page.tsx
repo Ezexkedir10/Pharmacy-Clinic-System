@@ -1,189 +1,225 @@
-import { auth } from '@/lib/auth'
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { getMedicines, getLowStockMedicines } from '../actions/pharmacy'
-import { formatETB, getMedicineExpiryStatus } from '@/lib/localization'
 import Link from 'next/link'
+import { AlertTriangle, PackagePlus, Pill } from 'lucide-react'
+
+import {
+  getExpiredMedicines,
+  getLowStockMedicines,
+  getMedicines,
+} from '@/app/actions/pharmacy'
+import { AppShell } from '@/components/app-shell'
+import { MetricCard } from '@/components/metric-card'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Plus, AlertTriangle, TrendingDown } from 'lucide-react'
+import {
+  formatETB,
+  formatDateEthiopian,
+  getMedicineExpiryStatus,
+} from '@/lib/localization'
 
 export default async function MedicinesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string>>
+  searchParams: Promise<Record<string, string | undefined>>
 }) {
-  if (process.env.NODE_ENV === 'development') {
-    try {
-      // eslint-disable-next-line no-console
-      console.log('[v0] MedicinesPage - fetching medicines')
-    } catch (e) {}
-  }
-  const session = await auth.api.getSession({ headers: await headers() })
-
-  if (!session?.user) {
-    redirect('/sign-in')
-  }
-
   const params = await searchParams
-  const filter = params?.filter
+  const [medicines, lowStock, expired] = await Promise.all([
+    getMedicines(),
+    getLowStockMedicines(),
+    getExpiredMedicines(),
+  ])
 
-  let medicinesList = await getMedicines()
-
-  if (filter === 'low-stock') {
-    medicinesList = await getLowStockMedicines()
-  }
+  const filter = params.filter
+  const list =
+    filter === 'low-stock'
+      ? lowStock
+      : filter === 'expired'
+        ? expired
+        : medicines
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Link href="/">
-            <Button variant="outline" className="mb-4 gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              Back to Dashboard
+    <AppShell
+      currentPath="/medicines"
+      title="Inventory Desk"
+      subtitle="Monitor batch health, pricing, stock levels, and replenishment risk across your dispensary."
+      actions={
+        <>
+          <Link href="/medicines?filter=low-stock">
+            <Button variant="outline" className="rounded-full px-5">
+              <AlertTriangle className="mr-2 h-4 w-4" />
+              Low stock
             </Button>
           </Link>
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">
-                Medicines Inventory
-              </h1>
-              <p className="text-gray-600">
-                Manage medicine stock and information
-              </p>
-            </div>
-            <Link href="/medicines/new">
-              <Button className="bg-green-600 hover:bg-green-700 gap-2">
-                <Plus className="w-5 h-5" />
-                Add Medicine
-              </Button>
-            </Link>
-          </div>
+          <Link href="/medicines/new">
+            <Button className="rounded-full bg-slate-950 px-5 text-white hover:bg-slate-800">
+              <PackagePlus className="mr-2 h-4 w-4" />
+              Add medicine
+            </Button>
+          </Link>
+        </>
+      }
+    >
+      <section className="grid gap-4 md:grid-cols-3">
+        <MetricCard
+          label="Catalog"
+          value={medicines.length}
+          hint="Tracked medicines"
+          tone="emerald"
+        />
+        <MetricCard
+          label="Low Stock"
+          value={lowStock.length}
+          hint="Below reorder threshold"
+          tone="amber"
+        />
+        <MetricCard
+          label="Expired"
+          value={expired.length}
+          hint="Needs review or disposal"
+          tone="rose"
+        />
+      </section>
+
+      <section className="mt-8 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-5">
+          <Link href="/medicines">
+            <Button
+              variant={filter ? 'outline' : 'default'}
+              className="rounded-full"
+            >
+              All stock
+            </Button>
+          </Link>
+          <Link href="/medicines?filter=low-stock">
+            <Button
+              variant={filter === 'low-stock' ? 'default' : 'outline'}
+              className="rounded-full"
+            >
+              Low stock
+            </Button>
+          </Link>
+          <Link href="/medicines?filter=expired">
+            <Button
+              variant={filter === 'expired' ? 'default' : 'outline'}
+              className="rounded-full"
+            >
+              Expired
+            </Button>
+          </Link>
         </div>
 
-        {/* Medicines List */}
-        {medicinesList.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md p-12 text-center">
-            <p className="text-gray-600 text-lg mb-4">
-              No medicines found. Start by adding a new medicine.
-            </p>
-            <Link href="/medicines/new">
-              <Button className="bg-green-600 hover:bg-green-700">
-                Add First Medicine
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {medicinesList.map((medicine) => {
-              const isLowStock = (medicine.quantity ?? 0) < (medicine.reorderLevel ?? 10)
-              const isExpired =
-                medicine.expiryDate &&
-                new Date(medicine.expiryDate) < new Date()
+        <div className="mt-6 grid gap-4">
+          {list.length ? (
+            list.map((medicine) => {
+              const expiry = getMedicineExpiryStatus(medicine.expiryDate)
 
               return (
                 <div
                   key={medicine.id}
-                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-all"
+                  className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
-                    {/* Medicine Info */}
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900">
-                        {medicine.name}
-                      </h3>
-                      {medicine.genericName && (
-                        <p className="text-sm text-gray-600">
-                          Generic: {medicine.genericName}
-                        </p>
-                      )}
-                      {medicine.manufacturer && (
-                        <p className="text-xs text-gray-500">
-                          {medicine.manufacturer}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Dosage & Strength */}
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Dosage</p>
-                      <p className="font-semibold text-gray-900">
-                        {medicine.dosage || '-'} {medicine.strength || ''}
-                      </p>
-                      {medicine.category && (
-                        <p className="text-xs text-gray-500 mt-1">
-                          Category: {medicine.category}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Stock Level */}
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Stock Level</p>
-                      <div className="flex items-center gap-2">
-                        <p
-                          className={`font-semibold text-lg ${
-                            isLowStock
-                              ? 'text-red-600'
-                              : 'text-green-600'
-                          }`}
-                        >
-                          {medicine.quantity}
-                        </p>
-                        {isLowStock && (
-                          <AlertTriangle className="w-5 h-5 text-red-500" />
-                        )}
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="flex items-start gap-4">
+                      <div className="rounded-[1.25rem] bg-emerald-100 p-3 text-emerald-700">
+                        <Pill className="h-5 w-5" />
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Reorder at: {medicine.reorderLevel}
-                      </p>
+                      <div>
+                        <p className="text-xl font-semibold text-slate-950">
+                          {medicine.name}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          {medicine.genericName || 'Generic name not set'}
+                        </p>
+                        <p className="mt-2 text-sm text-slate-600">
+                          {medicine.category || 'General'} • {medicine.dosage || 'No dosage'}{' '}
+                          {medicine.strength || ''}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Price & Expiry */}
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Unit Price</p>
-                      <p className="font-semibold text-gray-900">
-                        {formatETB(medicine.unitPrice)}
-                      </p>
-                      {medicine.expiryDate && (
-                        <>
-                          <p className="text-sm text-gray-600 mt-2 mb-1">
-                            Expiry
-                          </p>
-                          <p
-                            className={`text-sm ${
-                              isExpired
-                                ? 'text-red-600 font-semibold'
-                                : 'text-gray-900'
-                            }`}
-                          >
-                            {new Date(
-                              medicine.expiryDate
-                            ).toLocaleDateString('en-ET')}
-                            {isExpired && (
-                              <span className="ml-2 text-red-600">
-                                (Expired)
-                              </span>
-                            )}
-                          </p>
-                        </>
-                      )}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <StatusBadge
+                        label={
+                          medicine.quantity < medicine.reorderLevel
+                            ? 'low stock'
+                            : 'in stock'
+                        }
+                        tone={
+                          medicine.quantity < medicine.reorderLevel ? 'yellow' : 'green'
+                        }
+                      />
+                      <StatusBadge
+                        label={expiry.status.replace('-', ' ')}
+                        tone={
+                          expiry.status === 'expired'
+                            ? 'red'
+                            : expiry.status === 'expiring-soon'
+                              ? 'yellow'
+                              : 'blue'
+                        }
+                      />
                     </div>
                   </div>
 
-                  {/* Batch Number */}
-                  {medicine.batchNumber && (
-                    <p className="text-xs text-gray-500 mt-4">
-                      Batch: {medicine.batchNumber}
-                    </p>
-                  )}
+                  <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        Price
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">
+                        {formatETB(medicine.unitPrice)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        Quantity
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">
+                        {medicine.quantity}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        Reorder Level
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">
+                        {medicine.reorderLevel}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        Batch
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">
+                        {medicine.batchNumber || 'Not set'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        Expiry
+                      </p>
+                      <p className="mt-1 font-medium text-slate-900">
+                        {medicine.expiryDate
+                          ? formatDateEthiopian(medicine.expiryDate)
+                          : 'Not set'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+            })
+          ) : (
+            <div className="rounded-[1.5rem] border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
+              <h3 className="text-xl font-semibold text-slate-950">
+                No medicines match this view
+              </h3>
+              <p className="mt-2 text-sm text-slate-500">
+                Add stock or switch the filter to inspect a different slice of
+                inventory.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+    </AppShell>
   )
 }
