@@ -1,24 +1,26 @@
 'use client'
 
-import { createMedicine } from '@/app/actions/pharmacy'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { ArrowLeft, Loader2, Save } from 'lucide-react'
+
+import { createMedicine } from '@/app/actions/pharmacy'
+import { Button } from '@/components/ui/button'
 
 export default function NewMedicinePage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError(null)
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setLoading(true)
+    setError(null)
 
     try {
-      const formData = new FormData(e.currentTarget)
+      const formData = new FormData(event.currentTarget)
+
       await createMedicine({
         name: formData.get('name') as string,
         genericName: (formData.get('genericName') as string) || undefined,
@@ -27,15 +29,19 @@ export default function NewMedicinePage() {
         manufacturer: (formData.get('manufacturer') as string) || undefined,
         batchNumber: (formData.get('batchNumber') as string) || undefined,
         expiryDate: (formData.get('expiryDate') as string) || undefined,
-        quantity: parseInt(formData.get('quantity') as string) || 0,
-        reorderLevel: parseInt(formData.get('reorderLevel') as string) || 10,
-        unitPrice: formData.get('unitPrice') as string,
+        quantity: Number(formData.get('quantity') || 0),
+        reorderLevel: Number(formData.get('reorderLevel') || 10),
+        unitPrice: String(formData.get('unitPrice') || '0'),
         category: (formData.get('category') as string) || undefined,
       })
+
       router.push('/medicines')
-    } catch (err) {
+      router.refresh()
+    } catch (submissionError) {
       setError(
-        err instanceof Error ? err.message : 'Failed to create medicine'
+        submissionError instanceof Error
+          ? submissionError.message
+          : 'Failed to add medicine'
       )
     } finally {
       setLoading(false)
@@ -43,215 +49,158 @@ export default function NewMedicinePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 p-8">
-      <div className="max-w-2xl mx-auto">
-        {/* Header */}
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.2),_transparent_28%),linear-gradient(180deg,_#fffdf7_0%,_#edfdf5_55%,_#f4f8ff_100%)] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl rounded-[2rem] border border-white/70 bg-white/85 p-6 shadow-[0_30px_70px_rgba(148,163,184,0.24)] backdrop-blur sm:p-8">
         <Link href="/medicines">
-          <Button variant="outline" className="mb-8 gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Medicines
+          <Button variant="outline" className="rounded-full">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to inventory
           </Button>
         </Link>
 
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            Add New Medicine
+        <div className="mt-6 border-b border-slate-200 pb-6">
+          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">
+            Inventory Intake
+          </p>
+          <h1 className="mt-3 font-serif text-4xl text-slate-950">
+            Add a medicine record
           </h1>
-          <p className="text-gray-600">Fill in the medicine information</p>
+          <p className="mt-3 text-sm leading-7 text-slate-600">
+            Register the product, pricing, batch data, and stock thresholds so
+            reordering and billing can work accurately.
+          </p>
         </div>
 
-        {/* Form */}
-        <div className="bg-white rounded-lg shadow-md p-8">
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-red-700">{error}</p>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-8">
+          {error ? (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {error}
             </div>
-          )}
+          ) : null}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Information */}
-            <div className="border-b pb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Medicine Details
-              </h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Medicine Name *
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    placeholder="e.g., Amoxicillin"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
+          <section className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-2 text-sm md:col-span-2">
+              <span className="font-medium text-slate-700">Medicine name</span>
+              <input
+                required
+                name="name"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm md:col-span-2">
+              <span className="font-medium text-slate-700">Generic name</span>
+              <input
+                name="genericName"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Dosage</span>
+              <input
+                name="dosage"
+                placeholder="500 mg"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Strength</span>
+              <input
+                name="strength"
+                placeholder="250 mg / 5 ml"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Category</span>
+              <input
+                name="category"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Manufacturer</span>
+              <input
+                name="manufacturer"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+          </section>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Generic Name
-                  </label>
-                  <input
-                    type="text"
-                    name="genericName"
-                    placeholder="e.g., Amoxicillin Trihydrate"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
+          <section className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Batch number</span>
+              <input
+                name="batchNumber"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Expiry date</span>
+              <input
+                type="date"
+                name="expiryDate"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Quantity</span>
+              <input
+                required
+                type="number"
+                min="0"
+                name="quantity"
+                defaultValue="0"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-slate-700">Reorder level</span>
+              <input
+                type="number"
+                min="0"
+                name="reorderLevel"
+                defaultValue="10"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+            <label className="space-y-2 text-sm md:col-span-2">
+              <span className="font-medium text-slate-700">Unit price</span>
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                name="unitPrice"
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-emerald-400 focus:bg-white"
+              />
+            </label>
+          </section>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Dosage
-                    </label>
-                    <input
-                      type="text"
-                      name="dosage"
-                      placeholder="e.g., 500mg"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Strength
-                    </label>
-                    <input
-                      type="text"
-                      name="strength"
-                      placeholder="e.g., 250mg/5ml"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Category
-                    </label>
-                    <input
-                      type="text"
-                      name="category"
-                      placeholder="e.g., Antibiotics"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Manufacturer Info */}
-            <div className="border-b pb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Manufacturer Information
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Manufacturer
-                  </label>
-                  <input
-                    type="text"
-                    name="manufacturer"
-                    placeholder="e.g., Pfizer"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Batch Number
-                  </label>
-                  <input
-                    type="text"
-                    name="batchNumber"
-                    placeholder="e.g., AB123456"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Stock & Pricing */}
-            <div className="border-b pb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Stock & Pricing
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Initial Quantity *
-                  </label>
-                  <input
-                    type="number"
-                    name="quantity"
-                    required
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Reorder Level
-                  </label>
-                  <input
-                    type="number"
-                    name="reorderLevel"
-                    min="0"
-                    defaultValue="10"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Unit Price (ETB) *
-                  </label>
-                  <input
-                    type="number"
-                    name="unitPrice"
-                    required
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Expiry Date
-                  </label>
-                  <input
-                    type="date"
-                    name="expiryDate"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-4 pt-6">
+          <div className="flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row">
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-12 rounded-full bg-slate-950 px-6 text-white hover:bg-slate-800"
+            >
+              {loading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              Save medicine
+            </Button>
+            <Link href="/medicines">
               <Button
-                type="submit"
+                type="button"
+                variant="outline"
+                className="h-12 rounded-full px-6"
                 disabled={loading}
-                className="flex-1 bg-green-600 hover:bg-green-700 gap-2"
               >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                {loading ? 'Adding...' : 'Add Medicine'}
+                Cancel
               </Button>
-              <Link href="/medicines" className="flex-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={loading}
-                >
-                  Cancel
-                </Button>
-              </Link>
-            </div>
-          </form>
-        </div>
+            </Link>
+          </div>
+        </form>
       </div>
     </div>
   )
