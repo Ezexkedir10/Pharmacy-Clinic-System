@@ -1,186 +1,246 @@
-import { auth } from '@/lib/auth'
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { db } from '@/lib/db'
-import { patients } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { CalendarDays, FileText, Mail, MapPin, Phone, Receipt } from 'lucide-react'
+
+import {
+  getAppointments,
+  getInvoices,
+  getPatientById,
+  getPrescriptions,
+} from '@/app/actions/pharmacy'
+import { AppShell } from '@/components/app-shell'
+import { MetricCard } from '@/components/metric-card'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Phone, Mail, MapPin, Calendar } from 'lucide-react'
+import { getStatusTone } from '@/lib/dashboard'
+import { formatDateEthiopian, getAge } from '@/lib/localization'
 
 export default async function PatientDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await auth.api.getSession({ headers: await headers() })
-
-  if (!session?.user) {
-    redirect('/sign-in')
-  }
-
   const { id } = await params
-  const patient = await db
-    .select()
-    .from(patients)
-    .where(eq(patients.id, id))
-    .then((rows) => rows[0])
+  const patient = await getPatientById(id)
 
   if (!patient) {
-    redirect('/patients')
+    notFound()
   }
 
+  const [appointments, prescriptions, invoices] = await Promise.all([
+    getAppointments(),
+    getPrescriptions(),
+    getInvoices(),
+  ])
+
+  const patientAppointments = appointments.filter((item) => item.patientId === id)
+  const patientPrescriptions = prescriptions.filter((item) => item.patientId === id)
+  const patientInvoices = invoices.filter((item) => item.patientId === id)
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <Link href="/patients">
-          <Button variant="outline" className="mb-8 gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Patients
-          </Button>
-        </Link>
+    <AppShell
+      currentPath="/patients"
+      title={`${patient.firstName} ${patient.lastName}`}
+      subtitle="Individual patient record with communications, scheduling, prescriptions, and billing context."
+      actions={
+        <>
+          <Link href={`/appointments/new?patientId=${patient.id}`}>
+            <Button className="rounded-full bg-slate-950 px-5 text-white hover:bg-slate-800">
+              <CalendarDays className="mr-2 h-4 w-4" />
+              Schedule visit
+            </Button>
+          </Link>
+          <Link href={`/prescriptions?patientId=${patient.id}`}>
+            <Button variant="outline" className="rounded-full px-5">
+              <FileText className="mr-2 h-4 w-4" />
+              New prescription
+            </Button>
+          </Link>
+        </>
+      }
+    >
+      <section className="grid gap-4 md:grid-cols-4">
+        <MetricCard
+          label="Age"
+          value={patient.dateOfBirth ? `${getAge(patient.dateOfBirth)}` : 'N/A'}
+          hint="Years"
+          tone="sky"
+        />
+        <MetricCard
+          label="Appointments"
+          value={patientAppointments.length}
+          hint="Total scheduled visits"
+          tone="amber"
+        />
+        <MetricCard
+          label="Prescriptions"
+          value={patientPrescriptions.length}
+          hint="Medication orders"
+          tone="emerald"
+        />
+        <MetricCard
+          label="Invoices"
+          value={patientInvoices.length}
+          hint="Billing records"
+          tone="rose"
+        />
+      </section>
 
-        {/* Patient Card */}
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <div className="mb-8">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">
-              {patient.firstName} {patient.lastName}
-            </h1>
-            {patient.dateOfBirth && (
-              <p className="text-gray-600">
-                DOB:{' '}
-                {new Date(patient.dateOfBirth).toLocaleDateString(
-                  'en-US',
-                  {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  }
-                )}
-                {patient.gender && ` • ${patient.gender}`}
-              </p>
-            )}
-          </div>
-
-          {/* Contact Information */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Contact Information
-              </h2>
-              <div className="space-y-3">
-                {patient.phoneNumber && (
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-5 h-5 text-blue-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-sm text-gray-600">Phone</p>
-                      <p className="font-semibold text-gray-900">
-                        {patient.phoneNumber}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {patient.email && (
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-5 h-5 text-blue-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-sm text-gray-600">Email</p>
-                      <p className="font-semibold text-gray-900">
-                        {patient.email}
-                      </p>
-                    </div>
-                  </div>
-                )}
+      <section className="mt-8 grid gap-6 xl:grid-cols-[1.1fr_1fr]">
+        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+          <h3 className="text-xl font-semibold text-slate-950">Patient details</h3>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-sky-700" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                    Phone
+                  </p>
+                  <p className="mt-1 font-medium text-slate-900">
+                    {patient.phoneNumber}
+                  </p>
+                </div>
               </div>
             </div>
-
-            {/* Address Information */}
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Address
-              </h2>
-              <div className="space-y-3">
-                {patient.address && (
-                  <div className="flex items-start gap-3">
-                    <MapPin className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm text-gray-600">Street Address</p>
-                      <p className="font-semibold text-gray-900">
-                        {patient.address}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {(patient.city || patient.region) && (
-                  <div className="flex items-start gap-3 ml-8">
-                    <div>
-                      <p className="text-sm text-gray-600">City/Region</p>
-                      <p className="font-semibold text-gray-900">
-                        {patient.city}
-                        {patient.region ? `, ${patient.region}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                )}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-sky-700" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                    Email
+                  </p>
+                  <p className="mt-1 font-medium text-slate-900">
+                    {patient.email || 'Not available'}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Additional Information */}
-          <div className="border-t pt-8">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              Patient Information
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between py-2 border-b">
-                <p className="text-sm text-gray-600">Patient ID</p>
-                <p className="font-mono text-sm font-semibold text-gray-900">
-                  {patient.id}
-                </p>
-              </div>
-              <div className="flex items-center justify-between py-2 border-b">
-                <p className="text-sm text-gray-600">Member Since</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {new Date(patient.createdAt).toLocaleDateString(
-                    'en-US',
-                    {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    }
-                  )}
-                </p>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <p className="text-sm text-gray-600">Last Updated</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {new Date(patient.updatedAt).toLocaleDateString(
-                    'en-US',
-                    {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    }
-                  )}
-                </p>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+              <div className="flex items-start gap-3">
+                <MapPin className="mt-1 h-4 w-4 text-sky-700" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                    Address
+                  </p>
+                  <p className="mt-1 font-medium text-slate-900">
+                    {patient.address || 'No street address'}
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    {[patient.city, patient.region].filter(Boolean).join(', ') ||
+                      'No city or region'}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="mt-8 flex gap-4">
-            <Link href={`/prescriptions?patientId=${patient.id}`}>
-              <Button className="bg-blue-600 hover:bg-blue-700">
-                View Prescriptions
-              </Button>
-            </Link>
-            <Link href={`/appointments?patientId=${patient.id}`}>
-              <Button variant="outline">Schedule Appointment</Button>
-            </Link>
+          <div className="mt-6 rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5">
+            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
+              Registration
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="text-sm text-slate-500">Birth date</p>
+                <p className="mt-1 font-medium text-slate-900">
+                  {patient.dateOfBirth
+                    ? formatDateEthiopian(patient.dateOfBirth)
+                    : 'Not recorded'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-slate-500">Created</p>
+                <p className="mt-1 font-medium text-slate-900">
+                  {new Date(patient.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+
+        <div className="space-y-6">
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold text-slate-950">
+                Latest appointments
+              </h3>
+              <Link href={`/appointments?patientId=${patient.id}`}>
+                <Button variant="ghost" className="rounded-full">
+                  View all
+                </Button>
+              </Link>
+            </div>
+            <div className="mt-5 space-y-3">
+              {patientAppointments.slice(0, 4).map((appointment) => (
+                <div
+                  key={appointment.id}
+                  className="rounded-2xl border border-slate-200 p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        {formatDateEthiopian(appointment.appointmentDate)}
+                      </p>
+                      <p className="text-sm text-slate-500">
+                        {new Date(appointment.appointmentDate).toLocaleTimeString(
+                          'en-US',
+                          { hour: 'numeric', minute: '2-digit' }
+                        )}
+                      </p>
+                    </div>
+                    <StatusBadge
+                      label={appointment.status}
+                      tone={getStatusTone('appointment', appointment.status)}
+                    />
+                  </div>
+                </div>
+              ))}
+              {!patientAppointments.length ? (
+                <p className="text-sm text-slate-500">
+                  No appointments linked to this patient yet.
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 className="text-xl font-semibold text-slate-950">
+              Billing overview
+            </h3>
+            <div className="mt-5 space-y-3">
+              {patientInvoices.slice(0, 4).map((invoice) => (
+                <div
+                  key={invoice.id}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200 p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-2xl bg-amber-100 p-3 text-amber-700">
+                      <Receipt className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        {invoice.invoiceNumber}
+                      </p>
+                      <p className="text-sm text-slate-500">
+                        {new Date(invoice.invoiceDate).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge
+                    label={invoice.status}
+                    tone={getStatusTone('invoice', invoice.status)}
+                  />
+                </div>
+              ))}
+              {!patientInvoices.length ? (
+                <p className="text-sm text-slate-500">
+                  No invoices created for this patient yet.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </section>
+    </AppShell>
   )
 }
