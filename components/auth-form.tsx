@@ -3,7 +3,13 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Activity, ArrowRight } from 'lucide-react'
+import {
+  Activity,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+} from 'lucide-react'
 
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
@@ -83,6 +89,30 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               <p className="mt-2 text-sm text-slate-300">Invoices and cashflow</p>
             </div>
           </div>
+          <div className="mt-8 grid gap-3">
+            <div className="rounded-[1.4rem] border border-white/10 bg-white/5 p-4">
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="h-5 w-5 text-sky-200" />
+                <div>
+                  <p className="font-medium text-white">Protected access</p>
+                  <p className="text-sm text-slate-300">
+                    Secure email and password sign-in for the clinic workspace.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-[1.4rem] border border-white/10 bg-white/5 p-4">
+              <div className="flex items-center gap-3">
+                <Stethoscope className="h-5 w-5 text-emerald-200" />
+                <div>
+                  <p className="font-medium text-white">Operational focus</p>
+                  <p className="text-sm text-slate-300">
+                    Intake, appointments, prescriptions, inventory, and billing stay connected.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className="rounded-[2rem] border border-white/75 bg-white/88 p-8 shadow-[0_24px_70px_rgba(148,163,184,0.25)] backdrop-blur sm:p-10">
@@ -98,6 +128,10 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 ? 'Use email and password access to initialize the workspace.'
                 : 'Use your account to continue into the live clinic dashboard.'}
             </p>
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700">
+              <Sparkles className="h-3.5 w-3.5" />
+              {isSignUp ? 'New workspace access' : 'Secure access point'}
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">

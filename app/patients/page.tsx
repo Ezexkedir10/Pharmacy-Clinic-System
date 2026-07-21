@@ -1,9 +1,20 @@
 import Link from 'next/link'
-import { ArrowRight, Plus, Search, Users } from 'lucide-react'
+import { Plus, Search, Users } from 'lucide-react'
 
-import { getAppointments, getPatients, getPrescriptions } from '@/app/actions/pharmacy'
+import {
+  getAppointments,
+  getPatients,
+  getPrescriptions,
+} from '@/app/actions/pharmacy'
 import { AppShell } from '@/components/app-shell'
 import { MetricCard } from '@/components/metric-card'
+import {
+  EmptyState,
+  InfoChip,
+  InlineLinkHint,
+  SectionHeader,
+  Surface,
+} from '@/components/workspace'
 import { Button } from '@/components/ui/button'
 import { getAge } from '@/lib/localization'
 
@@ -14,10 +25,13 @@ export default async function PatientsPage() {
     getPrescriptions(),
   ])
 
-  const appointmentCount = appointments.reduce<Record<string, number>>((acc, item) => {
-    acc[item.patientId] = (acc[item.patientId] || 0) + 1
-    return acc
-  }, {})
+  const appointmentCount = appointments.reduce<Record<string, number>>(
+    (acc, item) => {
+      acc[item.patientId] = (acc[item.patientId] || 0) + 1
+      return acc
+    },
+    {}
+  )
 
   const prescriptionCount = prescriptions.reduce<Record<string, number>>(
     (acc, item) => {
@@ -62,21 +76,18 @@ export default async function PatientsPage() {
         />
       </section>
 
-      <section className="mt-8 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
-              Directory
-            </p>
-            <h3 className="mt-2 text-2xl font-semibold text-slate-950">
-              All patients
-            </h3>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-500">
-            <Search className="h-4 w-4" />
-            Search-ready layout for future filters
-          </div>
-        </div>
+      <Surface className="mt-8">
+        <SectionHeader
+          eyebrow="Directory"
+          title="All patients"
+          description="A calmer, more readable registry with consistent cards and quick context for every patient."
+          action={
+            <InfoChip tone="sky">
+              <Search className="h-4 w-4" />
+              Search-ready layout
+            </InfoChip>
+          }
+        />
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           {patients.length ? (
@@ -84,7 +95,7 @@ export default async function PatientsPage() {
               <Link
                 key={patient.id}
                 href={`/patients/${patient.id}`}
-                className="group rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+                className="group rounded-[1.7rem] border border-slate-200/90 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(248,250,252,0.92))] p-5 transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_18px_40px_rgba(148,163,184,0.18)]"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -125,37 +136,31 @@ export default async function PatientsPage() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-500">
                   <span>
-                    {appointmentCount[patient.id] || 0} appointments •{' '}
+                    {appointmentCount[patient.id] || 0} appointments -{' '}
                     {prescriptionCount[patient.id] || 0} prescriptions
                   </span>
-                  <span className="inline-flex items-center font-medium text-slate-900">
-                    Open record
-                    <ArrowRight className="ml-2 h-4 w-4 transition group-hover:translate-x-1" />
-                  </span>
+                  <InlineLinkHint>Open record</InlineLinkHint>
                 </div>
               </Link>
             ))
           ) : (
-            <div className="rounded-[1.5rem] border border-dashed border-slate-300 bg-slate-50 p-12 text-center lg:col-span-2">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-100 text-sky-700">
-                <Users className="h-7 w-7" />
-              </div>
-              <h3 className="mt-5 text-xl font-semibold text-slate-950">
-                No patients registered yet
-              </h3>
-              <p className="mt-2 text-sm text-slate-500">
-                Start with intake and the rest of the clinical workflow can
-                build on top of it.
-              </p>
-              <Link href="/patients/new" className="mt-6 inline-block">
-                <Button className="rounded-full bg-slate-950 px-5 text-white hover:bg-slate-800">
-                  Add first patient
-                </Button>
-              </Link>
+            <div className="lg:col-span-2">
+              <EmptyState
+                icon={<Users className="h-7 w-7" />}
+                title="No patients registered yet"
+                description="Start with intake and the rest of the clinical workflow will have a clean anchor to build from."
+                action={
+                  <Link href="/patients/new">
+                    <Button className="rounded-full bg-slate-950 px-5 text-white hover:bg-slate-800">
+                      Add first patient
+                    </Button>
+                  </Link>
+                }
+              />
             </div>
           )}
         </div>
-      </section>
+      </Surface>
     </AppShell>
   )
 }

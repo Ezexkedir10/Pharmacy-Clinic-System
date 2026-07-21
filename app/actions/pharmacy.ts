@@ -13,6 +13,7 @@ import {
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { v4 as uuidv4 } from 'uuid'
 
 type PatientPayload = {
@@ -62,7 +63,7 @@ async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (!session?.user) {
-    throw new Error('Unauthorized')
+    redirect('/sign-in')
   }
 
   return session.user.id

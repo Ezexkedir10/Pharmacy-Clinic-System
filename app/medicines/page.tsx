@@ -9,6 +9,7 @@ import {
 import { AppShell } from '@/components/app-shell'
 import { MetricCard } from '@/components/metric-card'
 import { StatusBadge } from '@/components/status-badge'
+import { EmptyState, SectionHeader, Surface } from '@/components/workspace'
 import { Button } from '@/components/ui/button'
 import {
   formatETB,
@@ -79,33 +80,40 @@ export default async function MedicinesPage({
         />
       </section>
 
-      <section className="mt-8 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-5">
-          <Link href="/medicines">
-            <Button
-              variant={filter ? 'outline' : 'default'}
-              className="rounded-full"
-            >
-              All stock
-            </Button>
-          </Link>
-          <Link href="/medicines?filter=low-stock">
-            <Button
-              variant={filter === 'low-stock' ? 'default' : 'outline'}
-              className="rounded-full"
-            >
-              Low stock
-            </Button>
-          </Link>
-          <Link href="/medicines?filter=expired">
-            <Button
-              variant={filter === 'expired' ? 'default' : 'outline'}
-              className="rounded-full"
-            >
-              Expired
-            </Button>
-          </Link>
-        </div>
+      <Surface className="mt-8">
+        <SectionHeader
+          eyebrow="Inventory Views"
+          title="Stock overview"
+          description="The same visual language now carries across filters, medicine cards, and inventory signals."
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/medicines">
+                <Button
+                  variant={filter ? 'outline' : 'default'}
+                  className="rounded-full"
+                >
+                  All stock
+                </Button>
+              </Link>
+              <Link href="/medicines?filter=low-stock">
+                <Button
+                  variant={filter === 'low-stock' ? 'default' : 'outline'}
+                  className="rounded-full"
+                >
+                  Low stock
+                </Button>
+              </Link>
+              <Link href="/medicines?filter=expired">
+                <Button
+                  variant={filter === 'expired' ? 'default' : 'outline'}
+                  className="rounded-full"
+                >
+                  Expired
+                </Button>
+              </Link>
+            </div>
+          }
+        />
 
         <div className="mt-6 grid gap-4">
           {list.length ? (
@@ -115,7 +123,7 @@ export default async function MedicinesPage({
               return (
                 <div
                   key={medicine.id}
-                  className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5"
+                  className="rounded-[1.7rem] border border-slate-200/90 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(248,250,252,0.92))] p-5 shadow-[0_12px_30px_rgba(148,163,184,0.1)]"
                 >
                   <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div className="flex items-start gap-4">
@@ -130,8 +138,8 @@ export default async function MedicinesPage({
                           {medicine.genericName || 'Generic name not set'}
                         </p>
                         <p className="mt-2 text-sm text-slate-600">
-                          {medicine.category || 'General'} • {medicine.dosage || 'No dosage'}{' '}
-                          {medicine.strength || ''}
+                          {medicine.category || 'General'} -{' '}
+                          {medicine.dosage || 'No dosage'} {medicine.strength || ''}
                         </p>
                       </div>
                     </div>
@@ -144,7 +152,9 @@ export default async function MedicinesPage({
                             : 'in stock'
                         }
                         tone={
-                          medicine.quantity < medicine.reorderLevel ? 'yellow' : 'green'
+                          medicine.quantity < medicine.reorderLevel
+                            ? 'yellow'
+                            : 'green'
                         }
                       />
                       <StatusBadge
@@ -208,18 +218,13 @@ export default async function MedicinesPage({
               )
             })
           ) : (
-            <div className="rounded-[1.5rem] border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
-              <h3 className="text-xl font-semibold text-slate-950">
-                No medicines match this view
-              </h3>
-              <p className="mt-2 text-sm text-slate-500">
-                Add stock or switch the filter to inspect a different slice of
-                inventory.
-              </p>
-            </div>
+            <EmptyState
+              title="No medicines match this view"
+              description="Add stock or switch the filter to inspect a different slice of inventory."
+            />
           )}
         </div>
-      </section>
+      </Surface>
     </AppShell>
   )
 }

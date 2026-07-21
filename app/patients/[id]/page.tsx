@@ -11,6 +11,12 @@ import {
 import { AppShell } from '@/components/app-shell'
 import { MetricCard } from '@/components/metric-card'
 import { StatusBadge } from '@/components/status-badge'
+import {
+  EmptyState,
+  InlineLinkHint,
+  SectionHeader,
+  Surface,
+} from '@/components/workspace'
 import { Button } from '@/components/ui/button'
 import { getStatusTone } from '@/lib/dashboard'
 import { formatDateEthiopian, getAge } from '@/lib/localization'
@@ -87,8 +93,12 @@ export default async function PatientDetailPage({
       </section>
 
       <section className="mt-8 grid gap-6 xl:grid-cols-[1.1fr_1fr]">
-        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-xl font-semibold text-slate-950">Patient details</h3>
+        <Surface>
+          <SectionHeader
+            eyebrow="Patient Details"
+            title="Profile and contact context"
+            description="The core identity and communication fields that support every downstream workflow."
+          />
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-center gap-3">
@@ -156,89 +166,100 @@ export default async function PatientDetailPage({
               </div>
             </div>
           </div>
-        </div>
+        </Surface>
 
         <div className="space-y-6">
-          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold text-slate-950">
-                Latest appointments
-              </h3>
-              <Link href={`/appointments?patientId=${patient.id}`}>
-                <Button variant="ghost" className="rounded-full">
-                  View all
-                </Button>
-              </Link>
-            </div>
+          <Surface>
+            <SectionHeader
+              eyebrow="Visit History"
+              title="Latest appointments"
+              description="Recent scheduled encounters linked to this patient."
+              action={
+                <Link href={`/appointments?patientId=${patient.id}`}>
+                  <Button variant="ghost" className="rounded-full">
+                    View all
+                  </Button>
+                </Link>
+              }
+            />
             <div className="mt-5 space-y-3">
-              {patientAppointments.slice(0, 4).map((appointment) => (
-                <div
-                  key={appointment.id}
-                  className="rounded-2xl border border-slate-200 p-4"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {formatDateEthiopian(appointment.appointmentDate)}
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        {new Date(appointment.appointmentDate).toLocaleTimeString(
-                          'en-US',
-                          { hour: 'numeric', minute: '2-digit' }
-                        )}
-                      </p>
+              {patientAppointments.length ? (
+                patientAppointments.slice(0, 4).map((appointment) => (
+                  <div
+                    key={appointment.id}
+                    className="rounded-2xl border border-slate-200 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-slate-900">
+                          {formatDateEthiopian(appointment.appointmentDate)}
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          {new Date(appointment.appointmentDate).toLocaleTimeString(
+                            'en-US',
+                            { hour: 'numeric', minute: '2-digit' }
+                          )}
+                        </p>
+                      </div>
+                      <StatusBadge
+                        label={appointment.status}
+                        tone={getStatusTone('appointment', appointment.status)}
+                      />
                     </div>
-                    <StatusBadge
-                      label={appointment.status}
-                      tone={getStatusTone('appointment', appointment.status)}
-                    />
                   </div>
-                </div>
-              ))}
-              {!patientAppointments.length ? (
-                <p className="text-sm text-slate-500">
-                  No appointments linked to this patient yet.
-                </p>
-              ) : null}
+                ))
+              ) : (
+                <EmptyState
+                  title="No appointments linked yet"
+                  description="Schedule the first visit and it will appear here with timing and status."
+                />
+              )}
             </div>
-          </div>
+          </Surface>
 
-          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="text-xl font-semibold text-slate-950">
-              Billing overview
-            </h3>
+          <Surface>
+            <SectionHeader
+              eyebrow="Billing"
+              title="Billing overview"
+              description="Recent invoice activity and payment state for this patient."
+            />
             <div className="mt-5 space-y-3">
-              {patientInvoices.slice(0, 4).map((invoice) => (
-                <div
-                  key={invoice.id}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200 p-4"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-2xl bg-amber-100 p-3 text-amber-700">
-                      <Receipt className="h-4 w-4" />
+              {patientInvoices.length ? (
+                patientInvoices.slice(0, 4).map((invoice) => (
+                  <div
+                    key={invoice.id}
+                    className="flex items-center justify-between rounded-2xl border border-slate-200 p-4"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-2xl bg-amber-100 p-3 text-amber-700">
+                        <Receipt className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-slate-900">
+                          {invoice.invoiceNumber}
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          {new Date(invoice.invoiceDate).toLocaleDateString()}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {invoice.invoiceNumber}
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        {new Date(invoice.invoiceDate).toLocaleDateString()}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <StatusBadge
+                        label={invoice.status}
+                        tone={getStatusTone('invoice', invoice.status)}
+                      />
+                      <InlineLinkHint>View ledger</InlineLinkHint>
                     </div>
                   </div>
-                  <StatusBadge
-                    label={invoice.status}
-                    tone={getStatusTone('invoice', invoice.status)}
-                  />
-                </div>
-              ))}
-              {!patientInvoices.length ? (
-                <p className="text-sm text-slate-500">
-                  No invoices created for this patient yet.
-                </p>
-              ) : null}
+                ))
+              ) : (
+                <EmptyState
+                  title="No invoices created yet"
+                  description="Once charges are billed for this patient, the latest invoices will appear here."
+                />
+              )}
             </div>
-          </div>
+          </Surface>
         </div>
       </section>
     </AppShell>
