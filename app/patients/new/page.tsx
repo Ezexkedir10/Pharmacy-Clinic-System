@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ArrowLeft, Loader2, Save } from 'lucide-react'
+import { Activity, Clock3, Loader2, MapPinned, Save } from 'lucide-react'
 
 import { createPatient } from '@/app/actions/pharmacy'
+import { EditorShell } from '@/components/editor-shell'
 import { Button } from '@/components/ui/button'
 
 export default function NewPatientPage() {
@@ -47,36 +48,78 @@ export default function NewPatientPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.24),_transparent_28%),linear-gradient(180deg,_#fffdf7_0%,_#f4f8ff_52%,_#eef8f4_100%)] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl rounded-[2rem] border border-white/70 bg-white/85 p-6 shadow-[0_30px_70px_rgba(148,163,184,0.24)] backdrop-blur sm:p-8">
-        <Link href="/patients">
-          <Button variant="outline" className="rounded-full">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to patients
-          </Button>
-        </Link>
-
-        <div className="mt-6 border-b border-slate-200 pb-6">
-          <p className="text-xs uppercase tracking-[0.3em] text-sky-700">
-            Intake Form
-          </p>
-          <h1 className="mt-3 font-serif text-4xl text-slate-950">
-            Register a new patient
-          </h1>
-          <p className="mt-3 text-sm leading-7 text-slate-600">
-            Capture patient identity, primary contact, and location so
-            appointments, prescriptions, and invoices can link cleanly later.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-8">
-          {error ? (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              {error}
+    <EditorShell
+      backHref="/patients"
+      backLabel="Back to patients"
+      eyebrow="Intake Form"
+      title="Register a new patient"
+      description="Capture patient identity, primary contact, and location so appointments, prescriptions, and invoices can link cleanly later."
+      tone="sky"
+      aside={
+        <div className="space-y-5">
+          <div>
+            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
+              Intake quality
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-950">
+              Clean records make the rest faster
+            </h2>
+          </div>
+          <div className="space-y-3">
+            <div className="rounded-[1.3rem] border border-sky-200 bg-white/90 p-4">
+              <div className="flex items-center gap-3">
+                <Activity className="h-5 w-5 text-sky-700" />
+                <div>
+                  <p className="font-medium text-slate-900">Identity first</p>
+                  <p className="text-sm text-slate-600">
+                    Capture the name and date of birth clearly to anchor every visit.
+                  </p>
+                </div>
+              </div>
             </div>
-          ) : null}
+            <div className="rounded-[1.3rem] border border-sky-200 bg-white/90 p-4">
+              <div className="flex items-center gap-3">
+                <Clock3 className="h-5 w-5 text-sky-700" />
+                <div>
+                  <p className="font-medium text-slate-900">Future ready</p>
+                  <p className="text-sm text-slate-600">
+                    Good intake keeps appointments, prescriptions, and billing aligned.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-[1.3rem] border border-sky-200 bg-white/90 p-4">
+              <div className="flex items-center gap-3">
+                <MapPinned className="h-5 w-5 text-sky-700" />
+                <div>
+                  <p className="font-medium text-slate-900">Contact context</p>
+                  <p className="text-sm text-slate-600">
+                    Phone, address, city, and region help follow-up happen cleanly.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {error ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </div>
+        ) : null}
 
-          <section className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-[1.8rem] border border-slate-200/90 bg-white/92 p-6 shadow-[0_14px_35px_rgba(148,163,184,0.12)]">
+          <div className="border-b border-slate-200 pb-4">
+            <h2 className="text-xl font-semibold text-slate-950">
+              Personal details
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              The minimum identity data needed for a strong patient profile.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             <label className="space-y-2 text-sm">
               <span className="font-medium text-slate-700">First name</span>
               <input
@@ -113,9 +156,19 @@ export default function NewPatientPage() {
                 <option value="Other">Other</option>
               </select>
             </label>
-          </section>
+          </div>
+        </section>
 
-          <section className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-[1.8rem] border border-slate-200/90 bg-white/92 p-6 shadow-[0_14px_35px_rgba(148,163,184,0.12)]">
+          <div className="border-b border-slate-200 pb-4">
+            <h2 className="text-xl font-semibold text-slate-950">
+              Contact and location
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Use clear contact information so the team can reach the patient fast.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             <label className="space-y-2 text-sm">
               <span className="font-medium text-slate-700">Phone number</span>
               <input
@@ -154,34 +207,34 @@ export default function NewPatientPage() {
                 className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none transition focus:border-sky-400 focus:bg-white"
               />
             </label>
-          </section>
-
-          <div className="flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row">
-            <Button
-              type="submit"
-              disabled={loading}
-              className="h-12 rounded-full bg-slate-950 px-6 text-white hover:bg-slate-800"
-            >
-              {loading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              Save patient
-            </Button>
-            <Link href="/patients">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-12 rounded-full px-6"
-                disabled={loading}
-              >
-                Cancel
-              </Button>
-            </Link>
           </div>
-        </form>
-      </div>
-    </div>
+        </section>
+
+        <div className="flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-12 rounded-full bg-slate-950 px-6 text-white hover:bg-slate-800"
+          >
+            {loading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
+            Save patient
+          </Button>
+          <Link href="/patients">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 rounded-full px-6"
+              disabled={loading}
+            >
+              Cancel
+            </Button>
+          </Link>
+        </div>
+      </form>
+    </EditorShell>
   )
 }

@@ -12,6 +12,12 @@ import {
 import { AppShell } from '@/components/app-shell'
 import { MetricCard } from '@/components/metric-card'
 import { StatusBadge } from '@/components/status-badge'
+import {
+  EmptyState,
+  InfoChip,
+  SectionHeader,
+  Surface,
+} from '@/components/workspace'
 import { Button } from '@/components/ui/button'
 import { getStatusTone } from '@/lib/dashboard'
 
@@ -35,6 +41,9 @@ export default async function PrescriptionsPage({
   const activeCount = filteredPrescriptions.filter(
     (item) => item.status === 'active'
   ).length
+  const dispensedCount = filteredPrescriptions.filter(
+    (item) => item.status === 'dispensed'
+  ).length
 
   return (
     <AppShell
@@ -51,13 +60,12 @@ export default async function PrescriptionsPage({
       }
     >
       <section className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
-        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
-            New Order
-          </p>
-          <h3 className="mt-2 text-2xl font-semibold text-slate-950">
-            Create prescription
-          </h3>
+        <Surface>
+          <SectionHeader
+            eyebrow="New Order"
+            title="Create prescription"
+            description="A more polished entry form for medication plans, dosage instructions, and dispensing notes."
+          />
 
           <form
             action={async (formData) => {
@@ -74,7 +82,11 @@ export default async function PrescriptionsPage({
               })
 
               const patientId = String(formData.get('patientId') || '')
-              redirect(patientId ? `/prescriptions?patientId=${patientId}` : '/prescriptions')
+              redirect(
+                patientId
+                  ? `/prescriptions?patientId=${patientId}`
+                  : '/prescriptions'
+              )
             }}
             className="mt-6 space-y-4"
           >
@@ -167,7 +179,7 @@ export default async function PrescriptionsPage({
               Save prescription
             </Button>
           </form>
-        </div>
+        </Surface>
 
         <div>
           <section className="grid gap-4 md:grid-cols-3">
@@ -185,97 +197,108 @@ export default async function PrescriptionsPage({
             />
             <MetricCard
               label="Dispensed"
-              value={filteredPrescriptions.filter((item) => item.status === 'dispensed').length}
+              value={dispensedCount}
               hint="Already handed out"
               tone="emerald"
             />
           </section>
 
-          <section className="mt-6 space-y-4">
-            {filteredPrescriptions.length ? (
-              filteredPrescriptions.map((prescription) => (
-                <div
-                  key={prescription.id}
-                  className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"
-                >
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                    <div>
-                      <p className="text-xl font-semibold text-slate-950">
-                        {patientMap.get(prescription.patientId)?.label || 'Patient'}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {medicineMap.get(prescription.medicineId)?.label || 'Medicine'}
-                      </p>
-                      <div className="mt-4 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
-                        <p>Dosage: {prescription.dosage}</p>
-                        <p>Frequency: {prescription.frequency}</p>
-                        <p>Duration: {prescription.duration}</p>
-                        <p>Quantity: {prescription.quantity}</p>
-                      </div>
-                      <p className="mt-3 text-sm text-slate-500">
-                        {prescription.notes || 'No notes attached.'}
-                      </p>
-                    </div>
+          <Surface className="mt-6">
+            <SectionHeader
+              eyebrow="Medication Plans"
+              title="Prescription queue"
+              description="Cleaner cards keep dosage, timing, and fulfillment state visible at a glance."
+              action={
+                params.patientId ? (
+                  <InfoChip tone="sky">Filtered by patient</InfoChip>
+                ) : (
+                  <InfoChip>All patients</InfoChip>
+                )
+              }
+            />
 
-                    <div className="flex flex-col items-start gap-3 lg:items-end">
-                      <StatusBadge
-                        label={prescription.status}
-                        tone={getStatusTone('prescription', prescription.status)}
-                      />
-                      <form
-                        action={async (formData) => {
-                          'use server'
-                          await updatePrescriptionStatus(
-                            String(formData.get('id')),
-                            String(formData.get('status'))
-                          )
-                        }}
-                        className="flex flex-wrap gap-2"
-                      >
-                        <input type="hidden" name="id" value={prescription.id} />
-                        <Button
-                          type="submit"
-                          name="status"
-                          value="active"
-                          variant="outline"
-                          className="rounded-full"
+            <section className="mt-6 space-y-4">
+              {filteredPrescriptions.length ? (
+                filteredPrescriptions.map((prescription) => (
+                  <div
+                    key={prescription.id}
+                    className="rounded-[1.7rem] border border-slate-200/90 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(248,250,252,0.9))] p-6 shadow-[0_14px_35px_rgba(148,163,184,0.12)]"
+                  >
+                    <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                      <div>
+                        <p className="text-xl font-semibold text-slate-950">
+                          {patientMap.get(prescription.patientId)?.label || 'Patient'}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          {medicineMap.get(prescription.medicineId)?.label || 'Medicine'}
+                        </p>
+                        <div className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
+                          <p>Dosage: {prescription.dosage}</p>
+                          <p>Frequency: {prescription.frequency}</p>
+                          <p>Duration: {prescription.duration}</p>
+                          <p>Quantity: {prescription.quantity}</p>
+                        </div>
+                        <p className="mt-3 text-sm text-slate-500">
+                          {prescription.notes || 'No notes attached.'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-start gap-3 lg:items-end">
+                        <StatusBadge
+                          label={prescription.status}
+                          tone={getStatusTone('prescription', prescription.status)}
+                        />
+                        <form
+                          action={async (formData) => {
+                            'use server'
+                            await updatePrescriptionStatus(
+                              String(formData.get('id')),
+                              String(formData.get('status'))
+                            )
+                          }}
+                          className="flex flex-wrap gap-2"
                         >
-                          Active
-                        </Button>
-                        <Button
-                          type="submit"
-                          name="status"
-                          value="dispensed"
-                          className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
-                        >
-                          Dispensed
-                        </Button>
-                        <Button
-                          type="submit"
-                          name="status"
-                          value="cancelled"
-                          variant="outline"
-                          className="rounded-full"
-                        >
-                          Cancelled
-                        </Button>
-                      </form>
+                          <input type="hidden" name="id" value={prescription.id} />
+                          <Button
+                            type="submit"
+                            name="status"
+                            value="active"
+                            variant="outline"
+                            className="rounded-full"
+                          >
+                            Active
+                          </Button>
+                          <Button
+                            type="submit"
+                            name="status"
+                            value="dispensed"
+                            className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            Dispensed
+                          </Button>
+                          <Button
+                            type="submit"
+                            name="status"
+                            value="cancelled"
+                            variant="outline"
+                            className="rounded-full"
+                          >
+                            Cancelled
+                          </Button>
+                        </form>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            ) : (
-              <div className="rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
-                <FileText className="mx-auto h-8 w-8 text-slate-400" />
-                <h3 className="mt-4 text-xl font-semibold text-slate-950">
-                  No prescriptions yet
-                </h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Use the form to start medication tracking.
-                </p>
-              </div>
-            )}
-          </section>
+                ))
+              ) : (
+                <EmptyState
+                  icon={<FileText className="h-7 w-7" />}
+                  title="No prescriptions yet"
+                  description="Use the form to start medication tracking and the queue will populate here."
+                />
+              )}
+            </section>
+          </Surface>
         </div>
       </section>
     </AppShell>
