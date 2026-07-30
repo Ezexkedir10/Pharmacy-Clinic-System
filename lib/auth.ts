@@ -1,14 +1,53 @@
 import { betterAuth } from 'better-auth'
+
 import { pool } from '@/lib/db'
+import { sendAuthEmail } from '@/lib/auth-email'
 import { getAuthBaseUrl, getAuthSecret } from '@/lib/env'
 
 export const auth = betterAuth({
   secret: getAuthSecret(),
   database: pool,
   baseURL: getAuthBaseUrl(),
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    async sendVerificationEmail({ user, url }) {
+      await sendAuthEmail({
+        to: user.email,
+        subject: 'Verify your MedAxis email address',
+        text: `Open this link to verify your MedAxis account: ${url}`,
+        html: `<p>Open the link below to verify your MedAxis account.</p><p><a href="${url}">${url}</a></p>`,
+        actionUrl: url,
+        type: 'verification',
+      })
+    },
+    async afterEmailVerification(user) {
+      console.info(`[auth] Email verified for user ${user.id}`)
+    },
+  },
   emailAndPassword: {
     enabled: true,
-    autoSignIn: true,
+    autoSignIn: false,
+    requireEmailVerification: true,
+    minPasswordLength: 12,
+    maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
+    async sendResetPassword({ user, url }) {
+      await sendAuthEmail({
+        to: user.email,
+        subject: 'Reset your MedAxis password',
+        text: `Open this secure link to reset your MedAxis password: ${url}`,
+        html: `<p>Open the link below to reset your MedAxis password.</p><p><a href="${url}">${url}</a></p>`,
+        actionUrl: url,
+        type: 'password-reset',
+      })
+    },
+    async onPasswordReset({ user }) {
+      console.info(`[auth] Password reset completed for user ${user.id}`)
+    },
+    async onExistingUserSignUp({ user }) {
+      console.warn(`[auth] Duplicate sign-up attempt for existing user ${user.id}`)
+    },
   },
   trustedOrigins: [
     'http://localhost:3000',
