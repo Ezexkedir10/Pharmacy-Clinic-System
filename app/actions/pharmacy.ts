@@ -1,6 +1,6 @@
 'use server'
 
-import { auth } from '@/lib/auth'
+import { requireSession } from '@/lib/auth-guard'
 import { db } from '@/lib/db'
 import {
   appointments,
@@ -11,9 +11,7 @@ import {
   prescriptions,
 } from '@/lib/db/schema'
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
-import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { v4 as uuidv4 } from 'uuid'
 
 type PatientPayload = {
@@ -60,12 +58,7 @@ type InvoicePayload = {
 }
 
 async function getUserId() {
-  const session = await auth.api.getSession({ headers: await headers() })
-
-  if (!session?.user) {
-    redirect('/sign-in')
-  }
-
+  const session = await requireSession('/sign-in')
   return session.user.id
 }
 
