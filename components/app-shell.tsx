@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
   CalendarDays,
@@ -8,10 +7,12 @@ import {
   LogOut,
   Pill,
   Receipt,
+  Shield,
   Users,
 } from 'lucide-react'
 
 import { auth } from '@/lib/auth'
+import { requireSession } from '@/lib/auth-guard'
 import { Surface } from '@/components/workspace'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,7 @@ const navigation = [
   { href: '/appointments', label: 'Appointments', icon: CalendarDays },
   { href: '/prescriptions', label: 'Prescriptions', icon: FileText },
   { href: '/invoices', label: 'Invoices', icon: Receipt },
+  { href: '/settings/security', label: 'Security', icon: Shield },
 ]
 
 type AppShellProps = {
@@ -42,11 +44,7 @@ export async function AppShell({
   actions,
   children,
 }: AppShellProps) {
-  const session = await auth.api.getSession({ headers: await headers() })
-
-  if (!session?.user) {
-    redirect('/sign-in')
-  }
+  const session = await requireSession('/sign-in')
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.28),_transparent_22%),radial-gradient(circle_at_top_right,_rgba(34,197,94,0.14),_transparent_20%),radial-gradient(circle_at_bottom_right,_rgba(249,115,22,0.18),_transparent_26%),linear-gradient(180deg,_#fdfcf7_0%,_#f4f8ff_48%,_#eef8f4_100%)] text-slate-950">
@@ -138,6 +136,7 @@ export async function AppShell({
                 <form
                   action={async () => {
                     'use server'
+                    const { headers } = await import('next/headers')
                     await auth.api.signOut({ headers: await headers() })
                     redirect('/sign-in')
                   }}
