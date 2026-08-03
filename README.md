@@ -19,6 +19,9 @@ A comprehensive full-stack application for managing pharmacy and clinic operatio
 - **Backend**: Next.js API Routes and Server Actions
 - **Database**: Neon PostgreSQL with Drizzle ORM
 - **Authentication**: Better Auth with email + password
+   - Email verification required before sign-in
+   - Password reset flow with single-use links
+   - Device logout and logout-all controls in security settings
    - Note: Updated trusted origins for local development (localhost and 127.0.0.1)
 - **UI Components**: shadcn/ui with Tailwind CSS
 - **Icons**: Lucide React
@@ -46,6 +49,8 @@ A comprehensive full-stack application for managing pharmacy and clinic operatio
    DATABASE_URL=postgresql://[user]:[password]@[host]/[database]
    BETTER_AUTH_SECRET=<generate-with-openssl-rand-base64-32>
    BETTER_AUTH_URL=http://localhost:3000
+   AUTH_EMAIL_FROM=no-reply@yourdomain.com
+   RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxx
    ```
 
 3. **Initialize the database**
@@ -61,10 +66,14 @@ A comprehensive full-stack application for managing pharmacy and clinic operatio
 ### Creating Test Data
 
 1. **Sign up** a new account at `/sign-up`
-2. **Navigate to** the dashboard at `/`
-3. **Add patients** via "New Patient" button
-4. **Add medicines** via "Add Medicine" button
-5. **Create appointments** and invoices
+2. **Verify the email address**
+   - If a real email provider is configured, use the message sent to the inbox.
+   - In local development without email delivery configured, open `/dev/auth-previews`.
+3. **Sign in** at `/sign-in`
+4. **Navigate to** the dashboard at `/`
+5. **Add patients** via "New Patient" button
+6. **Add medicines** via "Add Medicine" button
+7. **Create appointments** and invoices
 
 ## Project Structure
 
@@ -176,6 +185,5 @@ All database operations use Server Actions in `/app/actions/pharmacy.ts`:
 - ✅ User-scoped data queries
 - ✅ CSRF protection
 - ✅ Secure cookies (dev: sameSite=none for iframe)
-
 
 
